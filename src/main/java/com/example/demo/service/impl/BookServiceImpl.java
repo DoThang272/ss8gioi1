@@ -14,6 +14,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.file.*;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -83,4 +84,34 @@ public class BookServiceImpl implements BookService {
 
         return "Book stock updated successfully";
     }
+
+     @Override
+    public BookResponseDTO getBookById(Long id) {
+        Book book = bookRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Book with id " + id + " not found"));
+
+        return BookResponseDTO.builder()
+                .id(book.getId())
+                .title(book.getTitle())
+                .author(book.getAuthor())
+                .stock(book.getStock())
+                .coverUrl(book.getCoverUrl())
+                .build();
+    }
+
+    @Override
+    public List<BookResponseDTO> getAllBooks() {
+        return bookRepository.findAll()
+                .stream()
+                .map(book -> BookResponseDTO.builder()
+                        .id(book.getId())
+                        .title(book.getTitle())
+                        .author(book.getAuthor())
+                        .stock(book.getStock())
+                        .coverUrl(book.getCoverUrl())
+                        .build())
+                .toList();
+    }
+
+    
 }
