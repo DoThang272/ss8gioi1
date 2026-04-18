@@ -1,0 +1,73 @@
+package com.example.demo.service.impl;
+
+import com.example.demo.dto.request.BookCreateDTO;
+import com.example.demo.dto.response.BookResponseDTO;
+import com.example.demo.entity.Book;
+import com.example.demo.repository.BookRepository;
+import com.example.demo.service.BookService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class BookServiceImpl implements BookService {
+
+    private final BookRepository bookRepository;
+
+    private static final String UPLOAD_DIR = "uploads";
+
+    @Override
+    public BookResponseDTO createBook(BookCreateDTO dto) {
+        try {
+            String fileName = null;
+
+            MultipartFile coverImage = dto.getCoverImage();
+            if (coverImage != null && !coverImage.isEmpty()) {
+                Path uploadPath = Paths.get(UPLOAD_DIR);
+
+                if (!Files.exists(uploadPath)) {
+                    Files.createDirectories(uploadPath);
+                }
+
+                String originalFilename = StringUtils.cleanPath(coverImage.getOriginalFilename());
+                String extension = "";
+
+                int lastDot = originalFilename.lastIndexOf(".");
+                if (lastDot >= 0) {
+                    extension = originalFilename.substring(lastDot);
+                }
+
+                fileName = UUID.randomUUID() + extension;
+
+                Path filePath = uploadPath.resolve(fileName);
+                Files.copy(coverImage.getInputStream(), filePath, StandardCopyOption.REPLACE_EXISTING);
+            }
+
+            Book book = Book.builder()
+                    .title(dto.getTitle())
+                    .author(dto.getAuthor())
+                    .stock(dto.getStock())
+                    .coverUrl(fileName != null ? "uploads/" + fileName : null)
+                    .build();
+
+            Book savedBook = bookRepository.save(book);
+
+            return BookResponseDTO.builder()
+                    .id(savedBook.getId())
+                    .title(savedBook.getTitle())
+                    .author(savedBook.getAuthor())
+                    .stock(savedBook.getStock())
+                    .coverUrl(savedBook.getCoverUrl())
+                    .build();
+
+        } catch (IOException e) {
+            throw new RuntimeException("Lỗi khi upload ảnh bìa: " + e.getMessage());
+        }
+    }
+}
