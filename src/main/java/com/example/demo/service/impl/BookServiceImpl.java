@@ -1,8 +1,10 @@
 package com.example.demo.service.impl;
 
 import com.example.demo.dto.request.BookCreateDTO;
+import com.example.demo.dto.request.BookUpdateStockDTO;
 import com.example.demo.dto.response.BookResponseDTO;
 import com.example.demo.entity.Book;
+import com.example.demo.exception.ResourceNotFoundException;
 import com.example.demo.repository.BookRepository;
 import com.example.demo.service.BookService;
 import lombok.RequiredArgsConstructor;
@@ -69,5 +71,16 @@ public class BookServiceImpl implements BookService {
         } catch (IOException e) {
             throw new RuntimeException("Lỗi khi upload ảnh bìa: " + e.getMessage());
         }
+    }
+
+     @Override
+    public String updateBook(Long id, BookUpdateStockDTO dto) {
+        Book book = bookRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Book with id " + id + " not found"));
+
+        book.setStock(dto.getStock());
+        bookRepository.save(book);
+
+        return "Book stock updated successfully";
     }
 }
